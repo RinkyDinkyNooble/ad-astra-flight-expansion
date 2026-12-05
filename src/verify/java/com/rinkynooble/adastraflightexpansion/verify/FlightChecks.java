@@ -21,6 +21,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.util.FakePlayerFactory;
 import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -247,6 +248,14 @@ public final class FlightChecks {
         } finally {
             Config.DURABILITY_PER_SECOND.set(configured);
         }
+
+        section("ParCool: its dive doesn't start while gliding (the pose flicker flying downward)");
+        if (ModList.get().isLoaded("parcool")) {
+            ParCoolChecks.run(rig(level, iron), rig(level, iron));
+        } else {
+            LINES.add("SKIP ParCool isn't loaded (run with -Pparcool)");
+            LOGGER.info("SKIP ParCool isn't loaded (run with -Pparcool)");
+        }
     }
 
     private static ServerPlayer rig(ServerLevel level, Item... armour) {
@@ -309,7 +318,7 @@ public final class FlightChecks {
         LOGGER.info("== {}", title);
     }
 
-    private static void check(String what, boolean ok) {
+    static void check(String what, boolean ok) {
         if (ok) {
             passed++;
         } else {

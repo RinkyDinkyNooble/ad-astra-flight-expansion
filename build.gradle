@@ -81,6 +81,12 @@ dependencies {
     implementation fg.deobf("local:botarium-forge-1.20.1:${botarium_version}")
     implementation fg.deobf("local:resourcefullib-forge-1.20.1:${resourcefullib_version}")
     implementation fg.deobf("local:resourcefulconfig-forge-1.20.1:${resourcefulconfig_version}")
+
+    // Optional: ParCool (the dive fix in ParCoolCompat). Compiled against; loaded in the dev runs only with -Pparcool.
+    compileOnly fg.deobf("local:ParCool-1.20.1:${parcool_version}")
+    if (project.hasProperty('parcool')) {
+        runtimeOnly fg.deobf("local:ParCool-1.20.1:${parcool_version}")
+    }
 }
 
 tasks.named('processResources', ProcessResources).configure {

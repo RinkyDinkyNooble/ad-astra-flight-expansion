@@ -42,6 +42,11 @@ The rules are the jet suit's (`JetSuitItem` in Ad Astra 1.15.21); the movement i
 - **Flames** under the feet while you thrust, seen by you (Ad Astra draws the jet suit's flames from its own suit model). Ad Astra's jet suit flames show the same way on servers: only for your own player.
 - **Ad Astra's own jet suit is untouched.** A jet suit chestplate (`JetSuitItem`) is left to Ad Astra: energy, wear, flames and all. A real jet suit chestplate worn with other tagged pieces already flew before this mod (Ad Astra's own code).
 - If Ad Astra's jet suit isn't registered, or a future Ad Astra changes its flight methods, the mod logs it and does nothing.
+- **With ParCool:** ParCool's in-air dive doesn't start while you glide (see ParCool below).
+
+## ParCool
+
+ParCool (3.4.3.3 checked) starts its in-air dive when you are falling with jump held for 10 ticks, and stops it whenever you are gliding. Jet flight glides with jump held, so flying downward the dive started and stopped every other tick, and the player's pose and body angle flickered between the dive and the glide (an elytra glide with jump held, and Ad Astra's own jet suit, did the same). This mod cancels the dive's start while the player is gliding, through ParCool's own `ParCoolActionEvent.TryToStart` event (no mixin into ParCool). The dive could never last while gliding, so nothing else about it changes; ParCool's other actions are untouched. Registered only when ParCool is installed, logged at startup: `ParCool found: its dive no longer starts while gliding`.
 
 ## What the tag also does in Ad Astra (side effects)
 
@@ -68,13 +73,13 @@ The elytra hooks only add a "yes" when the item said "no", so they chain with ot
 
 ## Building
 
-Needs JDK 17 and the jars this is compiled against in `libs/` (not in the repo): `ad_astra-forge-1.20.1-1.15.21.jar`, `botarium-forge-1.20.1-2.3.4.jar`, `resourcefullib-forge-1.20.1-2.1.29.jar`, `resourcefulconfig-forge-1.20.1-2.1.3.jar`.
+Needs JDK 17 and the jars this is compiled against in `libs/` (not in the repo): `ad_astra-forge-1.20.1-1.15.21.jar`, `botarium-forge-1.20.1-2.3.4.jar`, `resourcefullib-forge-1.20.1-2.1.29.jar`, `resourcefulconfig-forge-1.20.1-2.1.3.jar`, and `ParCool-1.20.1-3.4.3.3.jar` (compiled against only; ParCool stays optional).
 
 ```bash
 ./gradlew build
 ```
 
-The mod is `build/libs/adastraflightexpansion-1.0.0.jar` (the `-slim` jar lacks MixinExtras; don't ship it).
+The mod is `build/libs/adastraflightexpansion-1.0.1.jar` (the `-slim` jar lacks MixinExtras; don't ship it).
 
 ## Verifying
 
@@ -84,13 +89,14 @@ The mod is `build/libs/adastraflightexpansion-1.0.0.jar` (the `-slim` jar lacks 
 ./gradlew runServer -Pverify
 ```
 
-starts the dev server, runs 35 checks on fake players and writes them to `run/server/verify-results.txt`, then stops:
+starts the dev server, runs 35 checks on fake players (38 with `-Pparcool`, which loads ParCool in the dev runs) and writes them to `run/server/verify-results.txt`, then stops:
 
 - tagged iron armour and Ad Astra's own jet suit, side by side for 30 ticks of hover and 30 of full flight: motion, fall distance and glide identical every tick;
 - the jet suit's energy use unchanged (50 FE a tick hovering, 100 flying), its durability untouched by the mod, its own glide still starting;
 - wear: 1 durability per 20 ticks, once when thrust and glide share a tick, thrust and glide stopping at 1 left, never breaking, none in creative, `durabilityPerSecond` 0 and 3;
 - no thrust without the full set, the toggle or jump, with an untagged chestplate, on cooldown or in creative flight; no glide start without sprint;
-- a tagged chestplate with an untagged helmet: no thrust, glide like the jet suit's chestplate.
+- a tagged chestplate with an untagged helmet: no thrust, glide like the jet suit's chestplate;
+- with `-Pparcool`: ParCool's dive is refused while gliding and starts as before otherwise, and its other actions still start while gliding (through ParCool's real event).
 
 `./gradlew runClient -Pverify` opens the dev client, checks the client patch applies at the title screen, and closes.
 

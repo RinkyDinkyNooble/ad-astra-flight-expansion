@@ -1,3 +1,7 @@
+## 1.0.1 (2026-12-05)
+
+- Fixed: with ParCool installed, the player's pose flickered while flying downward (ParCool's dive kept starting and stopping while gliding). Ad Astra's own jet suit and the elytra had it too, and are fixed with it.
+
 ## 1.0.0 (2026-11-07)
 
 First version, for Minecraft 1.20.1, Forge 47 and Ad Astra 1.15.21.

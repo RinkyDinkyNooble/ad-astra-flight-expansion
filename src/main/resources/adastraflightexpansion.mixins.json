@@ -8,8 +8,11 @@
   "mixins": [
     "InventoryMixin",
     "JetSuitItemInvoker",
+    "JetSuitItemMixin",
     "LivingEntityMixin",
-    "PlayerMixin"
+    "NetheriteSpaceSuitItemMixin",
+    "PlayerMixin",
+    "SpaceSuitItemMixin"
   ],
   "client": [
     "client.LocalPlayerMixin"

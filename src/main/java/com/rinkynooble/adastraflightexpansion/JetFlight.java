@@ -24,7 +24,7 @@ import java.util.WeakHashMap;
 /**
  * Jet suit flight for armour in Ad Astra's {@code ad_astra:jet_suit_items} tag whose chestplate isn't Ad Astra's own
  * jet suit. The conditions follow {@code JetSuitItem}; the movement itself is Ad Astra's, called on its jet suit item.
- * Fuel is the chestplate's durability instead of energy.
+ * Fuel is the chestplate's energy if the config gives it any ({@link SuitTanks}), and its durability otherwise.
  */
 public final class JetFlight {
     private static final Logger LOGGER = LogManager.getLogger("Ad Astra Flight Expansion");
@@ -35,7 +35,7 @@ public final class JetFlight {
 
     /** Ad Astra's jet suit chestplate, through which its flight is called. Null: the mod does nothing. */
     private static volatile JetSuitItemInvoker jetSuit;
-    /** Server side only: flight ticks counted towards the next wear, per player. */
+    /** Server side only: each player's last flight tick, and the ticks counted towards the next wear. */
     private static final Map<Player, FlightTicks> FLIGHT_TICKS = new WeakHashMap<>();
 
     private JetFlight() {
@@ -73,7 +73,8 @@ public final class JetFlight {
             return;
         }
 
-        if (KeybindManager.sprintDown(player)) {
+        boolean full = KeybindManager.sprintDown(player);
+        if (full) {
             suit.adastraflightexpansion$fullFlight(player);
         } else {
             suit.adastraflightexpansion$upwardsFlight(player);
@@ -82,7 +83,7 @@ public final class JetFlight {
         if (player.level().isClientSide) {
             spawnFlames(player);
         } else {
-            countFlightTick(player, chest);
+            countFlightTick(player, chest, full);
         }
     }
 
@@ -104,7 +105,7 @@ public final class JetFlight {
 
     /**
      * One tick of gliding, where Forge asks the chestplate {@code elytraFlightTick} and it said no. Keeps the glide
-     * going, and on the server wears the chestplate (counted once with thrust in the same tick) and makes the glide
+     * going, and on the server uses the fuel of full flight (once, with thrust in the same tick) and makes the glide
      * sound event every 10 ticks, like the jet suit and the elytra.
      */
     public static boolean elytraFlightTick(LivingEntity entity) {
@@ -116,7 +117,7 @@ public final class JetFlight {
             if ((player.getFallFlyingTicks() + 1) % 10 == 0) {
                 player.gameEvent(GameEvent.ELYTRA_GLIDE);
             }
-            countFlightTick(player, player.getItemBySlot(EquipmentSlot.CHEST));
+            countFlightTick(player, player.getItemBySlot(EquipmentSlot.CHEST), true);
         }
         return true;
     }
@@ -126,15 +127,28 @@ public final class JetFlight {
         return !chest.isEmpty() && chest.is(ModItemTags.JET_SUITS) && !(chest.getItem() instanceof JetSuitItem);
     }
 
-    /** Creative, or more than 1 durability left (like the elytra), or a chestplate that can't be damaged. */
+    /**
+     * Creative, or any energy left in a chestplate that has energy. For the others, more than 1 durability left (like
+     * the elytra), or a chestplate that can't be damaged.
+     */
     private static boolean canFly(Player player, ItemStack chest) {
-        return player.isCreative() || !chest.isDamageableItem() || chest.getMaxDamage() - chest.getDamageValue() > 1;
+        if (player.isCreative()) {
+            return true;
+        }
+        if (SuitTanks.energyCapacity(chest) > 0) {
+            return SuitTanks.energy(chest) > 0;
+        }
+        return !chest.isDamageableItem() || chest.getMaxDamage() - chest.getDamageValue() > 1;
     }
 
-    /** Server side: counts one tick of flight, and wears the chestplate every 20 of them. */
-    private static void countFlightTick(Player player, ItemStack chest) {
+    /** Server side: counts one tick of flight. Uses energy each tick, or wears the chestplate every 20 of them. */
+    private static void countFlightTick(Player player, ItemStack chest, boolean full) {
+        if (player.isCreative() || player.isSpectator()) {
+            return;
+        }
+        boolean onEnergy = SuitTanks.energyCapacity(chest) > 0;
         int perSecond = Config.durabilityPerSecond();
-        if (perSecond <= 0 || player.isCreative() || player.isSpectator() || !chest.isDamageableItem()) {
+        if (!onEnergy && (perSecond <= 0 || !chest.isDamageableItem())) {
             return;
         }
         FlightTicks ticks = FLIGHT_TICKS.computeIfAbsent(player, p -> new FlightTicks());
@@ -142,6 +156,10 @@ public final class JetFlight {
             return; // Thrust and glide in the same tick count once.
         }
         ticks.lastTick = player.tickCount;
+        if (onEnergy) {
+            SuitTanks.useEnergy(chest, full);
+            return;
+        }
         if (++ticks.count < TICKS_PER_WEAR) {
             return;
         }

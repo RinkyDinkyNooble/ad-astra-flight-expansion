@@ -28,7 +28,8 @@ public class MixinPlugin implements IMixinConfigPlugin {
     private static final String HANDLER_PREFIX = "adastraflightexpansion$";
     private static final Set<String> INJECTOR_ANNOTATIONS = Set.of(
             "Lorg/spongepowered/asm/mixin/injection/Inject;",
-            "Lcom/llamalad7/mixinextras/injector/ModifyExpressionValue;"
+            "Lcom/llamalad7/mixinextras/injector/ModifyExpressionValue;",
+            "Lcom/llamalad7/mixinextras/injector/ModifyReturnValue;"
     );
 
     @Override

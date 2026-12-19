@@ -1,5 +1,6 @@
 package com.rinkynooble.adastraflightexpansion.verify;
 
+import com.electronwill.nightconfig.core.file.FileWatcher;
 import com.mojang.authlib.GameProfile;
 import com.rinkynooble.adastraflightexpansion.AdAstraFlightExpansion;
 import com.rinkynooble.adastraflightexpansion.Config;
@@ -17,6 +18,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.util.FakePlayerFactory;
 import net.minecraftforge.event.server.ServerStartedEvent;
@@ -61,11 +63,21 @@ public final class FlightChecks {
             return;
         }
         MinecraftServer server = event.getServer();
+        List<? extends String> chestplates = Config.CHESTPLATES.get();
+        int durabilityPerSecond = Config.DURABILITY_PER_SECOND.get();
         try {
+            // The checks set config values, which Forge saves at once; its file watcher would load them again later.
+            FileWatcher.defaultInstance().setWatch(server.getWorldPath(new LevelResource("serverconfig"))
+                    .resolve(AdAstraFlightExpansion.MODID + "-server.toml"), () -> { });
+            Config.CHESTPLATES.set(Config.CHESTPLATES.getDefault());
+            Config.DURABILITY_PER_SECOND.set(Config.DURABILITY_PER_SECOND.getDefault());
             run(server.overworld());
         } catch (Throwable t) {
             check("checks ran without an exception: " + t, false);
             LOGGER.error("Verify crashed", t);
+        } finally {
+            Config.CHESTPLATES.set(chestplates);
+            Config.DURABILITY_PER_SECOND.set(durabilityPerSecond);
         }
         String summary = (failed == 0 ? "ALL PASSED" : "FAILED") + ": " + passed + " passed, " + failed + " failed";
         LINES.add(summary);
@@ -256,9 +268,11 @@ public final class FlightChecks {
             LINES.add("SKIP ParCool isn't loaded (run with -Pparcool)");
             LOGGER.info("SKIP ParCool isn't loaded (run with -Pparcool)");
         }
+
+        TankChecks.run(level);
     }
 
-    private static ServerPlayer rig(ServerLevel level, Item... armour) {
+    static ServerPlayer rig(ServerLevel level, Item... armour) {
         int n = ++rigs;
         ServerPlayer player = FakePlayerFactory.get(level,
                 new GameProfile(UUID.nameUUIDFromBytes(("aafe-verify-" + n).getBytes(StandardCharsets.UTF_8)), "aafe_verify_" + n));
@@ -279,7 +293,7 @@ public final class FlightChecks {
         return player;
     }
 
-    private static void keys(ServerPlayer player, boolean jump, boolean sprint, boolean toggle) {
+    static void keys(ServerPlayer player, boolean jump, boolean sprint, boolean toggle) {
         KeybindManager.set(player, jump, sprint, toggle);
     }
 
@@ -304,7 +318,7 @@ public final class FlightChecks {
     }
 
     @SuppressWarnings("removal")
-    private static Item item(String id) {
+    static Item item(String id) {
         Item item = ForgeRegistries.ITEMS.getValue(new ResourceLocation(id));
         if (item == null || item == Items.AIR) {
             throw new IllegalStateException("Missing item " + id);
@@ -312,7 +326,7 @@ public final class FlightChecks {
         return item;
     }
 
-    private static void section(String title) {
+    static void section(String title) {
         LINES.add("");
         LINES.add("== " + title);
         LOGGER.info("== {}", title);

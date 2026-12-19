@@ -40,6 +40,7 @@ minecraft {
             property 'mixin.env.remapRefMap', 'true'
             property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
             property "${mod_id}.verify", project.hasProperty('verify') ? 'true' : 'false'
+            property "${mod_id}.live", project.hasProperty('live') ? 'true' : 'false'
             mods {
                 "${mod_id}" {
                     source sourceSets.main
@@ -48,6 +49,11 @@ minecraft {
             }
         }
         client {
+            if (project.hasProperty('live')) {
+                // Its own folder, so the test's options and screenshots stay out of the dev client's.
+                workingDirectory project.file('run/live-client')
+                args '--username', 'LiveTest'
+            }
         }
         server {
             // Its own folder, so the dev client and server can run at the same time (connect to localhost).
